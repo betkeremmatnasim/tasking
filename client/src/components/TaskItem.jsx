@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarIcon, DotsIcon } from './Icons.jsx';
 import { PRIORITY_LABELS, STATUS_LABELS } from '../constants.js';
 import { formatDate, isOverdue } from '../lib/dates.js';
+import { originFromElement } from '../lib/confetti.js';
 
 export default function TaskItem({ task, onOpen, onStatusChange, onDelete }) {
   const [menu, setMenu] = useState(false);
@@ -21,7 +22,7 @@ export default function TaskItem({ task, onOpen, onStatusChange, onDelete }) {
         <span className="status-ring" aria-hidden />
         <select
           value={task.status}
-          onChange={(e) => onStatusChange(task.id, e.target.value)}
+          onChange={(e) => onStatusChange(task.id, e.target.value, originFromElement(e.target))}
           aria-label="שינוי סטטוס"
         >
           {Object.entries(STATUS_LABELS).map(([k, l]) => (

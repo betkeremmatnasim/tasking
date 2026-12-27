@@ -7,18 +7,28 @@ import FilterBar from './components/FilterBar.jsx';
 import TaskList from './components/TaskList.jsx';
 import TaskModal from './components/TaskModal.jsx';
 import EmptyState from './components/EmptyState.jsx';
+import TaskBoard from './components/TaskBoard.jsx';
+import ViewToggle from './components/ViewToggle.jsx';
 import { PlusIcon } from './components/Icons.jsx';
+import { fireConfetti } from './lib/confetti.js';
 
 export default function App() {
   const { tasks, addTask, updateTask, deleteTask, loadError } = useTasks();
-  const { settings, setContext, updateFilters, resetFilters } = useSettings();
+  const { settings, setContext, setView, updateFilters, resetFilters } = useSettings();
   const [modal, setModal] = useState(null); // null | { task: Task | null }
   const [toast, setToast] = useState(loadError ? 'הנתונים השמורים פגומים, התחלנו רשימה חדשה' : '');
 
   const ctx = settings.activeContext;
+  const view = settings.view;
+  const isBoard = view === 'board';
   const filters = settings.filters[ctx];
+  // On the board, columns already split by status, so the status filter is ignored (but kept).
+  const effectiveFilters = useMemo(() => (isBoard ? { ...filters, statuses: [] } : filters), [isBoard, filters]);
 
-  const visible = useMemo(() => sortTasks(applyFilters(tasks, ctx, filters)), [tasks, ctx, filters]);
+  const visible = useMemo(
+    () => sortTasks(applyFilters(tasks, ctx, effectiveFilters)),
+    [tasks, ctx, effectiveFilters]
+  );
   const ctxTotal = useMemo(() => tasks.filter((t) => t.context === ctx).length, [tasks, ctx]);
   const counts = useMemo(
     () => ({
@@ -47,8 +57,17 @@ export default function App() {
   const closeModal = useCallback(() => setModal(null), []);
   const openNew = () => setModal({ task: null });
 
+  /** Update a task; celebrate when it newly becomes done. */
+  const changeTask = (id, patch, origin) => {
+    const prev = tasks.find((t) => t.id === id);
+    if (prev && patch.status === 'done' && prev.status !== 'done') fireConfetti(origin);
+    updateTask(id, patch);
+  };
+
+  const changeStatus = (id, status, origin) => changeTask(id, { status }, origin);
+
   const handleSave = (fields) => {
-    if (modal.task) updateTask(modal.task.id, fields);
+    if (modal.task) changeTask(modal.task.id, fields);
     else addTask(fields);
     setModal(null);
   };
@@ -87,27 +106,40 @@ export default function App() {
         </div>
       </header>
 
-      <FilterBar filters={filters} onChange={(patch) => updateFilters(ctx, patch)} />
+      <FilterBar filters={filters} hideStatus={isBoard} onChange={(patch) => updateFilters(ctx, patch)} />
 
       <section className="list-section">
         <div className="list-head">
-          <h2 className="list-title">רשימת המשימות</h2>
-          <button className="btn btn-primary btn-new" onClick={openNew}>
-            <PlusIcon />
-            משימה חדשה
-          </button>
+          <h2 className="list-title">{isBoard ? 'לוח המשימות' : 'רשימת המשימות'}</h2>
+          <div className="list-actions">
+            <ViewToggle view={view} onChange={setView} />
+            <button className="btn btn-primary btn-new" onClick={openNew}>
+              <PlusIcon />
+              משימה חדשה
+            </button>
+          </div>
         </div>
 
-        {visible.length ? (
+        {isBoard && ctxTotal > 0 ? (
+          <TaskBoard
+            tasks={visible}
+            onMove={(id, status, origin) => {
+              const t = tasks.find((x) => x.id === id);
+              if (t && t.status !== status) changeStatus(id, status, origin);
+            }}
+            onOpen={(task) => setModal({ task })}
+            onStatusChange={changeStatus}
+          />
+        ) : visible.length ? (
           <TaskList
             tasks={visible}
             onOpen={(task) => setModal({ task })}
-            onStatusChange={(id, status) => updateTask(id, { status })}
+            onStatusChange={changeStatus}
             onDelete={deleteTask}
           />
         ) : (
           <EmptyState
-            filtered={ctxTotal > 0 && isFiltered(filters)}
+            filtered={ctxTotal > 0 && isFiltered(effectiveFilters)}
             onCreate={openNew}
             onClear={() => resetFilters(ctx)}
           />

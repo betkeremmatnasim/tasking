@@ -54,6 +54,21 @@ export const DotsIcon = (p) => (
   </svg>
 );
 
+export const ListIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="3" />
+  </svg>
+);
+
+export const BoardIcon = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3.5" y="4" width="4.5" height="16" rx="1.5" />
+    <rect x="9.75" y="4" width="4.5" height="11" rx="1.5" />
+    <rect x="16" y="4" width="4.5" height="7" rx="1.5" />
+  </svg>
+);
+
 export const PlusIcon = (p) => (
   <svg {...base} strokeWidth={2.6} {...p}>
     <path d="M12 5v14M5 12h14" />

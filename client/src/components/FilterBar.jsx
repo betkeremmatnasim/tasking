@@ -47,9 +47,9 @@ function StatusMulti({ value, onChange }) {
   );
 }
 
-export default function FilterBar({ filters, onChange }) {
+export default function FilterBar({ filters, onChange, hideStatus = false }) {
   return (
-    <div className="filters">
+    <div className={`filters ${hideStatus ? 'no-status' : ''}`}>
       <label className="pill-field search">
         <SearchIcon />
         <input
@@ -60,7 +60,9 @@ export default function FilterBar({ filters, onChange }) {
         />
       </label>
 
-      <StatusMulti value={filters.statuses} onChange={(statuses) => onChange({ statuses })} />
+      {!hideStatus && (
+        <StatusMulti value={filters.statuses} onChange={(statuses) => onChange({ statuses })} />
+      )}
 
       <label className="pill-field select">
         <select value={filters.priority} onChange={(e) => onChange({ priority: e.target.value })}>
